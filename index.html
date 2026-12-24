@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- connect-src 'none'：页面里的代码不能往外发送任何数据 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>密码本</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="密码本">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no, email=no, address=no">
+<meta name="theme-color" id="themeColor" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="12" rx="2.5"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-3.8L16 7"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3.5V15M8 11.2l4 3.8 4-3.8"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+  </defs>
+</svg>
+
+<!-- 主界面 -->
+<main id="app" hidden>
+  <div id="scroll">
+    <header id="head">
+      <h1>密码本</h1>
+      <button class="round" id="moreBtn" type="button" aria-label="更多"><svg><use href="#i-more"/></svg></button>
+    </header>
+    <p id="demoNote" hidden>这里是示例数据，不会保存。</p>
+    <ul id="stack"></ul>
+    <div id="empty" hidden>
+      <div class="blank"><canvas aria-hidden="true"></canvas></div>
+      <h2>还没有记录</h2>
+      <p>从安卓版导出的 .csv 文件可以一次全部导进来，也可以一条条自己加。</p>
+      <button class="btn" id="emptyImport" type="button">导入文件</button>
+      <button class="btn soft" id="emptyAdd" type="button">自己加一条</button>
+    </div>
+    <p id="none" hidden>没有找到。换个词试试。</p>
+  </div>
+
+  <div id="bar" aria-hidden="true">
+    <button class="round" id="closeBtn" type="button" aria-label="收起"><svg><use href="#i-down"/></svg></button>
+    <button class="pill" id="editBtn" type="button">编辑</button>
+  </div>
+  <section id="panel" aria-live="polite"></section>
+
+  <div id="dock">
+    <label class="find"><svg aria-hidden="true"><use href="#i-find"/></svg><input id="search" type="search" placeholder="搜索" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="搜索"></label>
+    <button id="addBtn" type="button" aria-label="添加"><svg><use href="#i-plus"/></svg></button>
+  </div>
+</main>
+
+<!-- 还没装到主屏幕时看到的页面 -->
+<section id="install" class="poster" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <div class="foot">
+    <h1>密码本</h1>
+    <p id="installLead"></p>
+    <ol id="steps"></ol>
+    <a class="link" id="demoLink" href="?demo">先看看样子</a>
+  </div>
+</section>
+
+<!-- 添加 / 编辑 -->
+<dialog id="edit" class="sheet full" aria-labelledby="editTitle">
+  <form id="editForm" autocomplete="off" novalidate>
+    <div class="grab"></div>
+    <header>
+      <button class="text" type="button" data-close>取消</button>
+      <h2 id="editTitle">新记录</h2>
+      <button class="text strong" type="submit">保存</button>
+    </header>
+    <div class="body">
+      <div class="preview"><canvas aria-hidden="true"></canvas><b></b><span></span></div>
+      <div class="group">
+        <label><span>名称</span><input id="fName" type="text" placeholder="微信" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+        <label><span>账号</span><input id="fUser" type="text" placeholder="手机号或邮箱" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+        <label><span>密码</span><input id="fPass" class="mono" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+        <label class="tall"><span>备注</span><textarea id="fNote" rows="3" autocomplete="off"></textarea></label>
+      </div>
+      <p class="err" id="editErr" role="alert"></p>
+      <button class="group danger" id="delBtn" type="button" hidden>删除这条记录</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 更多 -->
+<dialog id="more" class="sheet" aria-label="更多">
+  <input id="file" type="file" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" hidden>
+  <div class="grab"></div>
+  <div class="body">
+    <div class="group list">
+      <button type="button" id="importRow"><svg><use href="#i-import"/></svg><span>导入文件</span></button>
+      <button type="button" id="backupRow"><svg><use href="#i-share"/></svg><span>备份到文件</span></button>
+    </div>
+    <p class="note">记录只存在这部手机里，不会上传。删掉主屏幕上的图标，记录可能会跟着一起删除，所以最好留一份备份。</p>
+  </div>
+</dialog>
+
+<!-- 确认 -->
+<dialog id="ask" class="sheet" aria-labelledby="askTitle">
+  <div class="grab"></div>
+  <div class="body">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <button class="btn" id="askYes" type="button"></button>
+    <button class="btn soft" id="askNo" type="button"></button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" popover="manual"></div>
+
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
