@@ -88,15 +88,17 @@ function pickInk(list, name) {
 }
 
 /* ---------- 提示 ---------- */
-let toastTimer;
+let toastTimer, toastRun = 0;
 function toast(text) {
-  const t = $('toast');
+  const t = $('toast'), run = ++toastRun;
+  t.getAnimations().forEach(a => a.cancel());
   t.textContent = text;
   if (t.showPopover) { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); }
   play(t, [{ transform: 'translateY(-90px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,1.2,.35,1)' });
   clearTimeout(toastTimer);
   toastTimer = setTimeout(async () => {
     await play(t, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-90px) scale(.6)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    if (run !== toastRun) return;      // 收起的途中又来了新提示，就不要动它
     if (t.hidePopover && t.matches(':popover-open')) t.hidePopover();
     t.textContent = '';
     t.getAnimations().forEach(a => a.cancel());
